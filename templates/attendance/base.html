@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Attendance System{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Main Brand Colors - Vibrant and Modern */
+            --primary-color: #6366f1; /* Indigo */
+            --secondary-color: #8b5cf6; /* Violet */
+            --accent-color: #06b6d4; /* Cyan */
+            
+            /* Status Colors */
+            --success-color: #10b981; /* Emerald */
+            --warning-color: #f59e0b; /* Amber */
+            --danger-color: #ef4444; /* Red */
+            --info-color: #06b6d4; /* Cyan */
+            
+            /* Neutral Colors */
+            --light-color: #f8fafc;
+            --dark-color: #0f172a;
+            
+            /* Gray Scale */
+            --gray-50: #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-300: #cbd5e1;
+            --gray-400: #94a3b8;
+            --gray-500: #64748b;
+            --gray-600: #475569;
+            --gray-700: #334155;
+            --gray-800: #1e293b;
+            --gray-900: #0f172a;
+            
+            /* Text Colors */
+            --text-muted: #64748b;
+            
+            /* Animation */
+            --transition-speed: 0.3s;
+        }
+        
+        /* Form Controls */
+        .form-control {
+            border-radius: 0.7rem;
+            padding: 0.75rem 1.25rem;
+            border: 1px solid var(--gray-300);
+            background-color: var(--gray-50);
+            transition: all var(--transition-speed);
+            font-size: 0.95rem;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+            background-color: #fff;
+        }
+        
+        .form-control::placeholder {
+            color: var(--gray-400);
+            font-size: 0.9rem;
+        }
+        
+        .form-label {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--gray-700);
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .form-label i {
+            color: var(--primary-color);
+            font-size: 0.9rem;
+        }
+        
+        .form-text {
+            color: var(--gray-500);
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+        }
+        
+        .input-group-text {
+            border-radius: 0.7rem;
+            background: linear-gradient(to right, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1));
+            color: var(--primary-color);
+            border: 1px solid var(--gray-300);
+            padding: 0.75rem 1rem;
+        }
+        
+        /* Custom Form Styles */
+        .floating-label {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+        
+        .floating-label .form-control {
+            height: 60px;
+            padding-top: 1.5rem;
+            padding-bottom: 0.5rem;
+        }
+        
+        .floating-label label {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            padding: 1rem 1.25rem;
+            pointer-events: none;
+            border: 1px solid transparent;
+            transform-origin: 0 0;
+            transition: opacity .15s ease-in-out, transform .15s ease-in-out;
+            color: var(--gray-500);
+        }
+        
+        .floating-label .form-control:focus ~ label,
+        .floating-label .form-control:not(:placeholder-shown) ~ label {
+            transform: scale(.85) translateY(-0.75rem) translateX(0.15rem);
+            color: var(--primary-color);
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--gray-100) 0%, var(--gray-200) 100%);
+            min-height: 100vh;
+            padding-bottom: 2rem;
+            color: var(--gray-800);
+            line-height: 1.6;
+        }
+        
+        /* Navbar Styling */
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            padding: 0.5rem 0;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        
+        .navbar-brand::before {
+            content: '';
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            margin-right: 10px;
+            background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
+            border-radius: 8px;
+            transform: rotate(45deg);
+            box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
+        }
+        
+        .navbar {
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            background: rgba(255, 255, 255, 0.95) !important;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 0.7rem 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .navbar-nav .nav-link {
+            color: var(--gray-700) !important;
+            font-weight: 500;
+            padding: 0.7rem 1rem;
+            border-radius: 0.7rem;
+            transition: all var(--transition-speed);
+            margin: 0 0.3rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .navbar-nav .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+            transition: all var(--transition-speed);
+            transform: translateX(-50%);
+            border-radius: 3px;
+        }
+        
+        .navbar-nav .nav-link:hover {
+            color: var(--primary-color) !important;
+            background-color: rgba(99, 102, 241, 0.08);
+            transform: translateY(-2px);
+        }
+        
+        .navbar-nav .nav-link:hover::after {
+            width: 70%;
+        }
+        
+        .navbar-nav .nav-link.active {
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            color: white !important;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .navbar-nav .nav-link.active::after {
+            width: 0;
+        }
+        
+        /* Card Styling */
+        .card {
+            border: none;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+            border-radius: 1.2rem;
+            overflow: hidden;
+            transition: transform var(--transition-speed), box-shadow var(--transition-speed);
+            margin-bottom: 1.5rem;
+            background: white;
+            border: 1px solid var(--gray-200);
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+            border-color: var(--gray-300);
+        }
+        
+        .card-header {
+            background: linear-gradient(to right, rgba(99, 102, 241, 0.05), rgba(6, 182, 212, 0.05));
+            border-bottom: 1px solid var(--gray-200);
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .card-header .card-title {
+            font-weight: 600;
+            color: var(--gray-800);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0;
+        }
+        
+        .card-header .card-title i {
+            color: var(--primary-color);
+            background: rgba(99, 102, 241, 0.1);
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+        }
+        
+        .card-body {
+            padding: 1.75rem;
+        }
+        
+        /* Button Styling */
+        .btn {
+            border-radius: 0.7rem;
+            padding: 0.7rem 1.5rem;
+            font-weight: 500;
+            transition: all var(--transition-speed);
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+            border: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .btn i {
+            font-size: 0.9rem;
+        }
+        
+        .btn::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(120deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0));
+            border-radius: 0.7rem;
+            z-index: -2;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(120deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1));
+            transition: all var(--transition-speed);
+            border-radius: 0.7rem;
+            z-index: -1;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn:hover::before {
+            width: 100%;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(45deg, var(--secondary-color), #818cf8);
+            border: none;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            box-shadow: 0 8px 20px rgba(129, 140, 248, 0.3);
+        }
+        
+        .btn-success {
+            background: linear-gradient(45deg, var(--success-color), #34d399);
+            border: none;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(45deg, var(--danger-color), #fb7185);
+            border: none;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.3);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(45deg, var(--warning-color), #fbbf24);
+            border: none;
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.3);
+        }
+        
+        .btn-info {
+            background: linear-gradient(45deg, var(--info-color), #38bdf8);
+            border: none;
+            color: white;
+        }
+        
+        .btn-info:hover {
+            box-shadow: 0 8px 20px rgba(6, 182, 212, 0.3);
+        }
+        
+        /* Alert Styling */
+        .alert {
+            border-radius: 1rem;
+            border: none;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .alert::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 4px;
+            border-radius: 2px;
+        }
+        
+        .alert-primary {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: var(--primary-color);
+        }
+        
+        .alert-primary::before {
+            background: linear-gradient(to bottom, var(--primary-color), var(--secondary-color));
+        }
+        
+        .alert-success {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--success-color);
+        }
+        
+        .alert-success::before {
+            background: linear-gradient(to bottom, var(--success-color), #34d399);
+        }
+        
+        .alert-danger {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+        }
+        
+        .alert-danger::before {
+            background: linear-gradient(to bottom, var(--danger-color), #fb7185);
+        }
+        
+        .alert-warning {
+            background-color: rgba(245, 158, 11, 0.1);
+            color: var(--warning-color);
+        }
+        
+        .alert-warning::before {
+            background: linear-gradient(to bottom, var(--warning-color), #fbbf24);
+        }
+        
+        .alert-info {
+            background-color: rgba(6, 182, 212, 0.1);
+            color: var(--info-color);
+        }
+        
+        .alert-info::before {
+            background: linear-gradient(to bottom, var(--info-color), #38bdf8);
+        }
+        
+        /* Badge Styling */
+        .badge {
+            padding: 0.5em 1em;
+            border-radius: 2rem;
+            font-weight: 500;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        
+        .badge i {
+            font-size: 0.7rem;
+        }
+        
+        .badge-primary {
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            color: #fff;
+        }
+        
+        .badge-secondary {
+            background: linear-gradient(45deg, var(--secondary-color), #a78bfa);
+            color: #fff;
+        }
+        
+        .badge-success {
+            background: linear-gradient(45deg, var(--success-color), #34d399);
+            color: #fff;
+        }
+        
+        .badge-danger {
+            background: linear-gradient(45deg, var(--danger-color), #fb7185);
+            color: #fff;
+        }
+        
+        .badge-warning {
+            background: linear-gradient(45deg, var(--warning-color), #fbbf24);
+            color: #fff;
+        }
+        
+        .badge-info {
+            background: linear-gradient(45deg, var(--info-color), #38bdf8);
+            color: #fff;
+        }
+        
+        /* Outline Badge Variants */
+        .badge-outline-primary {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+        }
+        
+        .badge-outline-success {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--success-color);
+            border: 1px solid var(--success-color);
+        }
+        
+        .badge-outline-danger {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+        }
+        
+        .badge-outline-warning {
+            background-color: rgba(245, 158, 11, 0.1);
+            color: var(--warning-color);
+            border: 1px solid var(--warning-color);
+        }
+        
+        .badge-outline-info {
+            background-color: rgba(6, 182, 212, 0.1);
+            color: var(--info-color);
+            border: 1px solid var(--info-color);
+        }
+        
+        /* Animation classes */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Table styling */
+        .table {
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .table thead {
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+        
+        .table-hover tbody tr:hover {
+            background-color: rgba(67, 97, 238, 0.05);
+        }
+        
+        /* Page structure */
+        .page-wrapper {
+            min-height: calc(100vh - 150px);
+            position: relative;
+            padding-bottom: 2rem;
+        }
+        
+        .content-wrapper {
+            animation: fadeIn 0.6s ease-out;
+        }
+        
+        /* Footer styling */
+        .footer {
+            background: linear-gradient(to right, #fff, rgba(67, 97, 238, 0.05));
+            border-top: 1px solid rgba(67, 97, 238, 0.1);
+            color: var(--dark-color);
+            padding: 2rem 0;
+            margin-top: 3rem;
+        }
+        
+        /* Stats cards and numbers */
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .stats-label {
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--dark-color);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if user.is_authenticated %}
+    <nav class="navbar navbar-expand-lg sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'dashboard' %}">
+                <i class="fas fa-user-check me-2"></i>Smart Attendance
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/dashboard/' %}active{% endif %}" href="{% url 'dashboard' %}">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/add_student/' %}active{% endif %}" href="{% url 'add_student' %}">
+                            <i class="fas fa-user-plus me-2"></i>Add Student
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/attendance_logs/' %}active{% endif %}" href="{% url 'attendance_logs' %}">
+                            <i class="fas fa-list me-2"></i>Attendance Logs
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/classrooms/' %}active{% endif %}" href="{% url 'list_classrooms' %}">
+                            <i class="fas fa-layer-group me-2"></i>Classrooms
+                        </a>
+                    </li>
+                    {% if user.is_superuser %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/security_logs/' %}active{% endif %}" href="{% url 'security_logs' %}">
+                            <i class="fas fa-shield-alt me-2"></i>Security Logs
+                        </a>
+                    </li>
+                    {% endif %}
+
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-2"></i>{{ user.email }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                            <li><a class="dropdown-item" href="{% url 'dashboard' %}">
+                                <i class="fas fa-user-cog me-2"></i>Profile
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'teacher_logout' %}">
+                                <i class="fas fa-sign-out-alt me-2"></i>Logout
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <div class="page-wrapper">
+        <div class="container mt-4 fade-in">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="content-wrapper">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Footer -->
+    <footer class="footer mt-5 py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5 class="mb-3"><i class="fas fa-user-check me-2"></i>Smart Attendance System</h5>
+                    <p class="text-muted">Streamlining attendance tracking with facial recognition technology.</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="mb-0 text-muted">© {% now "Y" %} Smart Attendance. All rights reserved.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,931 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Face Recognition Attendance - Smart Attendance System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .camera-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stats-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        padding: 1.5rem;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        border: 1px solid rgba(255,255,255,0.2);
+        transition: all 0.3s ease;
+    }
+    
+    .stats-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+    }
+    
+    .camera-feed {
+        background: rgba(0, 0, 0, 0.8);
+        border-radius: 20px;
+        padding: 2rem;
+        text-align: center;
+        position: relative;
+        min-height: 400px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .camera-placeholder {
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        border-radius: 50%;
+        width: 120px;
+        height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1rem;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+    
+    .camera-placeholder i {
+        font-size: 3rem;
+        color: white;
+    }
+    
+    .status-message {
+        position: absolute;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 25px;
+        font-weight: bold;
+        z-index: 1000;
+        display: none;
+    }
+    
+    .control-buttons {
+        margin-top: 20px;
+        text-align: center;
+    }
+    
+    .btn-attendance {
+        padding: 1rem 2rem;
+        border-radius: 50px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        transition: all 0.3s ease;
+        border: none;
+        margin: 0 10px;
+    }
+    
+    .btn-start {
+        background: linear-gradient(45deg, #28a745, #20c997);
+        color: white;
+    }
+    
+    .btn-start:hover {
+        background: linear-gradient(45deg, #218838, #1ea085);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(40, 167, 69, 0.3);
+    }
+    
+    .btn-stop {
+        background: linear-gradient(45deg, #dc3545, #c82333);
+        color: white;
+    }
+    
+    .btn-stop:hover {
+        background: linear-gradient(45deg, #c82333, #bd2130);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(220, 53, 69, 0.3);
+    }
+    
+    .camera-video {
+        width: 100%;
+        max-width: 640px;
+        border-radius: 15px;
+        display: none;
+    }
+    
+    .face-detection-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 10;
+    }
+    
+    .face-box {
+        position: absolute;
+        border: 3px solid #00ff00;
+        border-radius: 10px;
+        animation: pulse 1s infinite;
+    }
+    
+    .live-indicator {
+        display: flex;
+        align-items: center;
+        background: rgba(220, 53, 69, 0.9);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 25px;
+        font-weight: bold;
+        font-size: 0.9rem;
+    }
+    
+    .live-dot {
+        width: 8px;
+        height: 8px;
+        background: #fff;
+        border-radius: 50%;
+        margin-right: 8px;
+        animation: blink 1s infinite;
+    }
+    
+    @keyframes blink {
+        0%, 50% { opacity: 1; }
+        51%, 100% { opacity: 0; }
+    }
+    
+    .stats-number {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #667eea;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stats-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    
+    .instructions-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        padding: 1.5rem;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        border: 1px solid rgba(255,255,255,0.2);
+    }
+    
+    .instructions-card h6 {
+        color: #667eea;
+        margin-bottom: 1rem;
+    }
+    
+    .instructions-card ul {
+        padding-left: 1.5rem;
+    }
+    
+    .instructions-card li {
+        margin-bottom: 0.5rem;
+        color: #6c757d;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h2 mb-1">
+                        <i class="fas fa-camera me-3"></i>Face Recognition Attendance
+                    </h1>
+                    <p class="text-muted mb-0">Position your face in front of the camera for attendance</p>
+                </div>
+                <div id="liveIndicator" class="live-indicator" style="display: none;">
+                    <div class="live-dot"></div>
+                    <span>LIVE</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="stats-card">
+                <div class="text-center">
+                    <div class="stats-number">{{ total_students }}</div>
+                    <div class="stats-label">Total Students</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card">
+                <div class="text-center">
+                    <div class="stats-number text-success">{{ present_today }}</div>
+                    <div class="stats-label">Present Today</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card">
+                <div class="text-center">
+                    <div class="stats-number text-warning">{{ remaining }}</div>
+                    <div class="stats-label">Remaining</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Camera Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="camera-container">
+                <div class="camera-feed">
+                    <!-- Camera Placeholder -->
+                    <div id="cameraPlaceholder">
+                        <div class="camera-placeholder">
+                            <i class="fas fa-camera"></i>
+                        </div>
+                        <h4 class="text-white mb-2">Camera Not Started</h4>
+                        <p class="text-white-50">Click 'Start Attendance' to begin face recognition</p>
+                    </div>
+
+                    <!-- Camera Video -->
+                    <video id="cameraVideo" class="camera-video" autoplay muted></video>
+                    
+                    <!-- Face Detection Overlay -->
+                    <div id="faceDetectionOverlay" class="face-detection-overlay" style="display: none;"></div>
+
+                    <!-- Status Messages -->
+                    <div id="statusMessage" class="status-message"></div>
+                </div>
+
+                <!-- Control Buttons -->
+                <div class="control-buttons">
+                    <button id="startBtn" class="btn btn-attendance btn-start" onclick="startAttendance()">
+                        <i class="fas fa-play me-2"></i>Start Attendance
+                    </button>
+                    <button id="stopBtn" class="btn btn-attendance btn-stop" onclick="stopAttendance()" style="display: none;">
+                        <i class="fas fa-stop me-2"></i>Stop Attendance
+                    </button>
+                    <button id="testBtn" class="btn btn-outline-info btn-sm" onclick="testDetection()" style="display: none;">
+                        <i class="fas fa-eye me-2"></i>Test Detection
+                    </button>
+                    <button id="debugBtn" class="btn btn-outline-warning btn-sm" onclick="debugSystem()">
+                        <i class="fas fa-bug me-2"></i>Debug System
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="instructions-card">
+                <h5 class="card-title mb-3">
+                    <i class="fas fa-info-circle me-2"></i>Instructions
+                </h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-chalkboard-teacher me-2"></i>For Teachers:</h6>
+                        <ul>
+                            <li>Click "Start Attendance" to begin face recognition</li>
+                            <li>Allow camera permissions when prompted</li>
+                            <li>Students should position their face clearly in the camera</li>
+                            <li>Click "Stop Attendance" when finished</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-user-graduate me-2"></i>For Students:</h6>
+                        <ul>
+                            <li>Stand 2-3 feet from the camera</li>
+                            <li>Ensure good lighting on your face</li>
+                            <li>Look directly at the camera</li>
+                            <li>Wait for confirmation message</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let mediaStream = null;
+let isAttendanceActive = false;
+let frameCaptureInterval = null;
+let lastDetectionTime = 0;
+let cooldownPeriod = 3000; // 3 seconds cooldown
+
+// Advanced face detection using multiple techniques
+function detectFaceInFrame(canvas) {
+    try {
+        const context = canvas.getContext('2d');
+        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+        
+        let skinPixels = 0;
+        let totalPixels = data.length / 4;
+        let centerSkinPixels = 0;
+        let centerTotalPixels = 0;
+        let edgeSkinPixels = 0;
+        let edgeTotalPixels = 0;
+        
+        const centerX = Math.floor(canvas.width / 2);
+        const centerY = Math.floor(canvas.height / 2);
+        const centerRadius = Math.min(canvas.width, canvas.height) * 0.3; // Increased to 30% for better detection
+        
+        // Multiple skin tone detection methods for different lighting conditions
+        for (let i = 0; i < data.length; i += 4) {
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            
+            // Method 1: Standard skin tone detection
+            const isSkinTone1 = (
+                r > 75 && g > 25 && b > 12 &&  // Lowered thresholds for better detection
+                r > g && r > b &&              // Red should be dominant
+                Math.abs(r - g) > 6 &&         // Reduced contrast requirement
+                r < 245 && g < 245 && b < 245  // Not too bright
+            );
+            
+            // Method 2: Alternative skin tone detection for different lighting
+            const isSkinTone2 = (
+                r > 60 && g > 20 && b > 10 &&  // Even lower thresholds
+                r > g * 1.1 && r > b * 1.1 &&  # Red dominance with tolerance
+                Math.abs(r - g) > 4 &&         // Minimal contrast
+                r < 250 && g < 250 && b < 250  // Upper limit
+            );
+            
+            // Method 3: Bright skin tone detection
+            const isSkinTone3 = (
+                r > 120 && g > 80 && b > 60 &&  // Higher thresholds for bright lighting
+                r > g && r > b &&               // Red dominance
+                Math.abs(r - g) > 8 &&          // Good contrast
+                r < 255 && g < 255 && b < 255   // Allow bright pixels
+            );
+            
+            const isSkinTone = isSkinTone1 || isSkinTone2 || isSkinTone3;
+            
+            if (isSkinTone) {
+                skinPixels++;
+                
+                // Check center region
+                const x = (i / 4) % canvas.width;
+                const y = Math.floor((i / 4) / canvas.width);
+                const distance = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+                
+                if (distance <= centerRadius) {
+                    centerSkinPixels++;
+                    centerTotalPixels++;
+                } else {
+                    // Check edge regions
+                    edgeSkinPixels++;
+                    edgeTotalPixels++;
+                }
+            } else {
+                // Count total pixels in regions
+                const x = (i / 4) % canvas.width;
+                const y = Math.floor((i / 4) / canvas.width);
+                const distance = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+                
+                if (distance <= centerRadius) {
+                    centerTotalPixels++;
+                } else {
+                    edgeTotalPixels++;
+                }
+            }
+        }
+        
+        const skinPercentage = (skinPixels / totalPixels) * 100;
+        const centerSkinPercentage = centerTotalPixels > 0 ? (centerSkinPixels / centerTotalPixels) * 100 : 0;
+        const edgeSkinPercentage = edgeTotalPixels > 0 ? (edgeSkinPixels / edgeTotalPixels) * 100 : 0;
+        
+        console.log(`Advanced Face Detection Analysis:`);
+        console.log(`- Total skin: ${skinPercentage.toFixed(1)}%`);
+        console.log(`- Center skin: ${centerSkinPercentage.toFixed(1)}% (${centerSkinPixels}/${centerTotalPixels})`);
+        console.log(`- Edge skin: ${edgeSkinPercentage.toFixed(1)}% (${edgeSkinPixels}/${edgeTotalPixels})`);
+        
+        // Multiple detection criteria for better accuracy
+        const hasEnoughSkin = skinPercentage > 2.5; // Reduced threshold
+        const hasCenterSkin = centerSkinPixels > 150; // Reduced requirement
+        const goodCenterRatio = centerSkinPercentage > 12; // Reduced requirement
+        const centerDominance = centerSkinPercentage > edgeSkinPercentage * 0.8; // Center should have more skin
+        
+        const faceDetected = hasEnoughSkin && hasCenterSkin && goodCenterRatio && centerDominance;
+        
+        console.log(`Detection Results:`);
+        console.log(`- Has enough skin: ${hasEnoughSkin} (${skinPercentage.toFixed(1)}%)`);
+        console.log(`- Has center skin: ${hasCenterSkin} (${centerSkinPixels} pixels)`);
+        console.log(`- Good center ratio: ${goodCenterRatio} (${centerSkinPercentage.toFixed(1)}%)`);
+        console.log(`- Center dominance: ${centerDominance} (C:${centerSkinPercentage.toFixed(1)}% vs E:${edgeSkinPercentage.toFixed(1)}%)`);
+        console.log(`- Final result: ${faceDetected ? 'FACE DETECTED' : 'NO FACE'}`);
+        
+        return faceDetected;
+        
+    } catch (error) {
+        console.error('Error in advanced face detection:', error);
+        return false;
+    }
+}
+
+// Detect and process face
+async function detectAndProcessFace() {
+    console.log('detectAndProcessFace called');
+    
+    // Check cooldown period
+    const now = Date.now();
+    if (now - lastDetectionTime < cooldownPeriod) {
+        console.log('Detection in cooldown period, skipping...');
+        return;
+    }
+    lastDetectionTime = now;
+    
+    const video = document.getElementById('cameraVideo');
+    
+    if (!video.videoWidth || !video.videoHeight) {
+        console.log('Video not ready yet');
+        showStatus('📹 Camera not ready yet...', 'info', 2000);
+        return;
+    }
+    
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    context.drawImage(video, 0, 0);
+    
+    console.log('Processing frame for face detection...');
+    
+    // Check if face is detected
+    const faceDetected = detectFaceInFrame(canvas);
+    
+    if (faceDetected) {
+        console.log('Face detected! Processing attendance...');
+        showStatus('👤 Face detected! Processing...', 'info', 2000);
+        
+        // Show face detection overlay
+        showFaceDetectionOverlay();
+        
+        // Process attendance
+        await processFaceForAttendance();
+    } else {
+        console.log('No face detected');
+        showStatus('❌ No face detected. Please position your face in the camera.', 'info', 3000);
+    }
+}
+
+// Process face for attendance
+async function processFaceForAttendance() {
+    if (!isAttendanceActive) {
+        console.log('Attendance not active');
+        return;
+    }
+    
+    console.log('Starting attendance processing...');
+    showStatus('📸 Face detected! Processing attendance...', 'info', 4000);
+    
+    const video = document.getElementById('cameraVideo');
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    context.drawImage(video, 0, 0);
+    
+    const imageData = canvas.toDataURL('image/jpeg', 0.8);
+    
+    try {
+        console.log('Sending image to server...');
+        const response = await fetch('{% url "process_face" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ image: imageData })
+        });
+        
+        const result = await response.json();
+        console.log('Server response:', result);
+        
+        if (result.success) {
+            console.log('Attendance marked successfully!');
+            showStatus(result.message, 'success', 5000);
+            playSuccessSound();
+            
+            // Update statistics if provided
+            if (result.attendance_percentage !== undefined) {
+                console.log(`Attendance percentage: ${result.attendance_percentage}%`);
+            }
+        } else {
+                console.log('Attendance processing failed:', result.message);
+                // Handle specific error cases
+                if (result.message && result.message.includes('too many attempts')) {
+                    showStatus('⚠️ Too many attempts. Please wait a moment.', 'error', 4000);
+                } else if (result.message && result.message.includes('already marked')) {
+                    showStatus('✅ Attendance already marked for today.', 'info', 4000);
+                } else if (result.message && result.message.includes('not registered')) {
+                    showStatus('❌ Face not registered in the system. Please register first.', 'error', 5000);
+                } else if (result.message && result.message.includes('confidence too low')) {
+                    showStatus('⚠️ Face recognition confidence too low. Please improve lighting and positioning.', 'warning', 5000);
+                } else {
+                    showStatus(result.message || '❌ Face not recognized. Please try again.', 'error', 4000);
+                }
+                playErrorSound();
+        }
+    } catch (error) {
+        console.error('Error processing face:', error);
+        showStatus('❌ Error processing face recognition.', 'error', 4000);
+        playErrorSound();
+    }
+}
+
+// Start face detection
+function startFaceDetection() {
+    console.log('Starting face detection...');
+    isAttendanceActive = true;
+    
+    // Start immediate detection
+    setTimeout(() => {
+        detectAndProcessFace();
+    }, 2000); // 2 seconds initial delay
+    
+    frameCaptureInterval = setInterval(async () => {
+        if (isAttendanceActive) {
+            console.log('Detection interval triggered');
+            detectAndProcessFace();
+        }
+    }, 8000); // 8 seconds interval
+}
+
+// Show face detection overlay
+function showFaceDetectionOverlay() {
+    const overlay = document.getElementById('faceDetectionOverlay');
+    overlay.innerHTML = '<div class="face-box" style="left: 25%; top: 25%; width: 50%; height: 50%;"></div>';
+}
+
+// Play success sound
+function playSuccessSound() {
+    try {
+        console.log('Playing success sound...');
+        
+        // Create audio context
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Create oscillator for success sound (ascending tones)
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        // Set frequency pattern for success sound
+        oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+        oscillator.frequency.setValueAtTime(1000, audioContext.currentTime + 0.1);
+        oscillator.frequency.setValueAtTime(1200, audioContext.currentTime + 0.2);
+        
+        // Set volume
+        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+        
+        // Start and stop
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.3);
+        
+        console.log('Success sound played successfully');
+        
+    } catch (error) {
+        console.error('Error playing success sound:', error);
+        // Fallback: try using a simple beep
+        try {
+            const audio = new Audio();
+            audio.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT';
+            audio.play();
+        } catch (fallbackError) {
+            console.error('Fallback audio also failed:', fallbackError);
+        }
+    }
+}
+
+// Play error sound
+function playErrorSound() {
+    try {
+        console.log('Playing error sound...');
+        
+        // Create audio context
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Create oscillator for error sound (descending tones)
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        // Set frequency pattern for error sound
+        oscillator.frequency.setValueAtTime(400, audioContext.currentTime);
+        oscillator.frequency.setValueAtTime(300, audioContext.currentTime + 0.1);
+        oscillator.frequency.setValueAtTime(200, audioContext.currentTime + 0.2);
+        
+        // Set volume
+        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+        
+        // Start and stop
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.3);
+        
+        console.log('Error sound played successfully');
+        
+    } catch (error) {
+        console.error('Error playing error sound:', error);
+        // Fallback: try using a simple beep
+        try {
+            const audio = new Audio();
+            audio.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT';
+            audio.play();
+        } catch (fallbackError) {
+            console.error('Fallback audio also failed:', fallbackError);
+        }
+    }
+}
+
+// Start attendance session
+async function startAttendance() {
+    console.log('Start Attendance button clicked!');
+    
+    try {
+        // Simple test first
+        showStatus('Testing button functionality...', 'info');
+        
+        // Test 1: Check if function is called
+        console.log('Function called successfully');
+        
+        // Test 2: Check CSRF token
+        const csrfToken = getCookie('csrftoken');
+        console.log('CSRF Token:', csrfToken ? 'Found' : 'Missing');
+        
+        if (!csrfToken) {
+            showStatus('CSRF token missing. Please refresh the page.', 'error');
+            return;
+        }
+        
+        // Test 3: Simple fetch request
+        showStatus('Sending test request...', 'info');
+        
+        const response = await fetch('{% url "start_attendance_session" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Content-Type': 'application/json',
+            }
+        });
+
+        console.log('Response status:', response.status);
+        console.log('Response ok:', response.ok);
+
+        if (response.ok) {
+            showStatus('✅ Server response OK! Starting camera...', 'success');
+            
+            // Test camera access
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                console.log('Camera access granted');
+                
+                // Start camera
+                await startCamera();
+                
+                // Update UI
+                document.getElementById('startBtn').style.display = 'none';
+                document.getElementById('stopBtn').style.display = 'inline-block';
+                document.getElementById('testBtn').style.display = 'inline-block';
+                document.getElementById('liveIndicator').style.display = 'inline-flex';
+                document.getElementById('cameraPlaceholder').style.display = 'none';
+                document.getElementById('cameraVideo').style.display = 'block';
+                document.getElementById('faceDetectionOverlay').style.display = 'block';
+                
+                // Start face detection
+                startFaceDetection();
+                
+                showStatus('✅ Camera started! Face detection active.', 'success');
+                
+            } catch (cameraError) {
+                console.error('Camera error:', cameraError);
+                showStatus('❌ Camera error: ' + cameraError.message, 'error');
+            }
+            
+        } else {
+            const errorText = await response.text();
+            console.error('Server error:', errorText);
+            showStatus('❌ Server error: ' + response.status, 'error');
+        }
+        
+    } catch (error) {
+        console.error('General error:', error);
+        showStatus('❌ Error: ' + error.message, 'error');
+    }
+}
+
+// Debug system function
+function debugSystem() {
+    console.log('=== DEBUG SYSTEM ===');
+    console.log('MediaStream:', mediaStream);
+    console.log('Is Attendance Active:', isAttendanceActive);
+    console.log('Frame Capture Interval:', frameCaptureInterval);
+    
+    // Test DOM elements
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const testBtn = document.getElementById('testBtn');
+    const cameraVideo = document.getElementById('cameraVideo');
+    const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+    
+    console.log('Start Button:', startBtn);
+    console.log('Stop Button:', stopBtn);
+    console.log('Test Button:', testBtn);
+    console.log('Camera Video:', cameraVideo);
+    console.log('Camera Placeholder:', cameraPlaceholder);
+    
+    // Test CSRF token
+    const csrfToken = getCookie('csrftoken');
+    console.log('CSRF Token:', csrfToken);
+    
+    // Test camera permissions
+    navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => {
+            console.log('Camera access granted');
+            stream.getTracks().forEach(track => track.stop());
+        })
+        .catch(err => {
+            console.error('Camera access denied:', err);
+        });
+    
+    showStatus('🔍 Debug info logged to console', 'info', 3000);
+}
+
+// Test detection manually
+function testDetection() {
+    console.log('Manual test button clicked');
+    showStatus('🧪 Manual test triggered!', 'info', 2000);
+    detectAndProcessFace();
+}
+
+// Stop attendance session
+async function stopAttendance() {
+    try {
+        showStatus('Stopping attendance session...', 'info');
+        
+        // Stop attendance session on server
+        const response = await fetch('{% url "stop_attendance_session" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json',
+            }
+        });
+
+        if (response.ok) {
+            // Stop camera
+            stopCamera();
+            
+            // Update UI
+            document.getElementById('startBtn').style.display = 'inline-block';
+            document.getElementById('stopBtn').style.display = 'none';
+            document.getElementById('testBtn').style.display = 'none';
+            document.getElementById('liveIndicator').style.display = 'none';
+            document.getElementById('cameraPlaceholder').style.display = 'block';
+            document.getElementById('cameraVideo').style.display = 'none';
+            document.getElementById('faceDetectionOverlay').style.display = 'none';
+            
+            // Stop frame capture
+            stopFrameCapture();
+            
+            showStatus('⏹️ Attendance stopped.', 'info');
+        } else {
+            showStatus('Failed to stop attendance session', 'error');
+        }
+    } catch (error) {
+        console.error('Error stopping attendance:', error);
+        showStatus('Error stopping attendance session', 'error');
+    }
+}
+
+// Start camera
+async function startCamera() {
+    try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+                width: { ideal: 640 },
+                height: { ideal: 480 },
+                facingMode: 'user'
+            } 
+        });
+        
+        const video = document.getElementById('cameraVideo');
+        video.srcObject = mediaStream;
+        
+        // Wait for video to load
+        video.onloadedmetadata = () => {
+            video.play();
+        };
+    } catch (error) {
+        console.error('Error accessing camera:', error);
+        showStatus('Camera access denied. Please allow camera permissions and try again.', 'error');
+        throw error;
+    }
+}
+
+// Stop camera
+function stopCamera() {
+    if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+    }
+}
+
+// Stop frame capture
+function stopFrameCapture() {
+    isAttendanceActive = false;
+    if (frameCaptureInterval) {
+        clearInterval(frameCaptureInterval);
+        frameCaptureInterval = null;
+    }
+}
+
+// Show status message with customizable duration
+function showStatus(message, type, duration = 3000) {
+    console.log(`Showing status: ${message} (${type})`);
+    
+    const statusMessage = document.getElementById('statusMessage');
+    statusMessage.textContent = message;
+    statusMessage.style.display = 'block';
+    
+    // Remove existing classes
+    statusMessage.className = 'status-message';
+    
+    // Add type-specific styling
+    if (type === 'success') {
+        statusMessage.style.background = 'rgba(40, 167, 69, 0.9)';
+    } else if (type === 'error') {
+        statusMessage.style.background = 'rgba(220, 53, 69, 0.9)';
+    } else if (type === 'info') {
+        statusMessage.style.background = 'rgba(0, 123, 255, 0.9)';
+    } else {
+        statusMessage.style.background = 'rgba(0, 0, 0, 0.8)';
+    }
+    
+    // Auto-hide after specified duration
+    setTimeout(() => {
+        statusMessage.style.display = 'none';
+    }, duration);
+}
+
+// Get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Initialize page
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Page loaded, initializing face detection system...');
+    
+    // Check if session is already active
+    var isSessionActive = {% if is_session_active %}true{% else %}false{% endif %};
+    if (isSessionActive) {
+        startAttendance();
+    }
+});
+</script>
+{% endblock %}

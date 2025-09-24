@@ -1,0 +1,63 @@
+{% extends 'attendance/base.html' %}
+{% block title %}Teacher Login{% endblock %}
+
+{% block extra_css %}
+<style>
+    .animated-heading {
+        background: linear-gradient(45deg, #4776E6, #8E54E9);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        font-weight: bold;
+        position: relative;
+        display: inline-block;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% {
+            transform: scale(1);
+            text-shadow: 0 0 5px rgba(66, 133, 244, 0.5);
+        }
+        50% {
+            transform: scale(1.05);
+            text-shadow: 0 0 15px rgba(66, 133, 244, 0.8);
+        }
+        100% {
+            transform: scale(1);
+            text-shadow: 0 0 5px rgba(66, 133, 244, 0.5);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+	<div class="col-md-6">
+		<div class="card">
+			<div class="card-header text-center">
+				<h3 class="animated-heading">Smart Attendance System</h3>
+			</div>
+			<div class="card-body">
+				<form method="post">
+					{% csrf_token %}
+					<div class="mb-3">
+						<label>Email</label>
+						<input type="email" name="email" class="form-control" required>
+					</div>
+					<div class="mb-3">
+						<label>Password</label>
+						<input type="password" name="password" class="form-control" required>
+					</div>
+					<button type="submit" class="btn btn-primary">Login</button>
+					<a href="{% url 'teacher_signup' %}" class="btn btn-link">Create an account</a>
+					<div class="mt-3 d-flex gap-3">
+						<a href="{% url 'password_reset' %}">Forgot password?</a>
+						<a href="{% url 'recover_email' %}">Forgot email?</a>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock %}

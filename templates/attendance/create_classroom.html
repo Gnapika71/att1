@@ -1,0 +1,26 @@
+{% extends 'attendance/base.html' %}
+{% block title %}Create Classroom{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+	<div class="col-md-6">
+		<div class="card">
+			<div class="card-header">Create Classroom</div>
+			<div class="card-body">
+				<form method="post">
+					{% csrf_token %}
+					<div class="mb-3">
+						<label class="form-label">Name</label>
+						<input type="text" name="name" class="form-control" required>
+					</div>
+					<div class="mb-3">
+						<label class="form-label">Subject (optional)</label>
+						<input type="text" name="subject" class="form-control">
+					</div>
+					<button class="btn btn-primary" type="submit">Create</button>
+					<a class="btn btn-link" href="{% url 'list_classrooms' %}">Back</a>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock %}

@@ -1,0 +1,233 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Teacher Login - Smart Attendance System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 80vh;">
+    <div class="col-md-8 col-lg-6 col-xl-5">
+        <div class="text-center mb-5 login-header">
+            <div class="logo-container mb-3">
+                <div class="logo-icon">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+            </div>
+            <h1 class="display-4 fw-bold" style="background: linear-gradient(45deg, var(--primary-color), var(--accent-color)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Smart Attendance</h1>
+            <p class="lead text-muted">Facial Recognition Attendance System</p>
+        </div>
+        
+        <div class="card border-0 shadow-lg login-card">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <div class="avatar-circle mb-4">
+                        <i class="fas fa-user-shield fa-3x"></i>
+                    </div>
+                    <h2 class="card-title fw-bold">Teacher Login</h2>
+                    <p class="text-muted">Access your dashboard</p>
+                </div>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="form-floating mb-4 input-group-hover">
+                        <input type="email" class="form-control" id="email" name="email" placeholder="name@example.com" required>
+                        <label for="email">
+                            <i class="far fa-envelope me-2"></i>Email Address
+                        </label>
+                        <div class="input-icon">
+                            <i class="fas fa-at"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="form-floating mb-4 input-group-hover">
+                        <input type="password" class="form-control" id="password" name="password" placeholder="Password" required>
+                        <label for="password">
+                            <i class="fas fa-key me-2"></i>Password
+                        </label>
+                        <div class="input-icon">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg login-btn">
+                            <span class="btn-text">Login to Dashboard</span>
+                            <span class="btn-icon"><i class="fas fa-arrow-right"></i></span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="text-center mt-4">
+            <p class="text-muted">
+                <i class="fas fa-shield-alt me-2"></i>Secure login with facial recognition technology
+            </p>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Logo styling */
+    .logo-container {
+        position: relative;
+        width: 100px;
+        height: 100px;
+        margin: 0 auto;
+    }
+    
+    .logo-icon {
+        width: 100px;
+        height: 100px;
+        background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+        border-radius: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 2.5rem;
+        box-shadow: 0 15px 30px rgba(99, 102, 241, 0.3);
+        transform: rotate(10deg);
+        position: relative;
+        z-index: 1;
+        animation: float 6s ease-in-out infinite;
+    }
+    
+    .logo-icon::before {
+        content: '';
+        position: absolute;
+        width: 90%;
+        height: 90%;
+        border: 2px dashed rgba(255, 255, 255, 0.5);
+        border-radius: 20px;
+        animation: spin 12s linear infinite;
+    }
+    
+    @keyframes float {
+        0% { transform: rotate(10deg) translateY(0px); }
+        50% { transform: rotate(10deg) translateY(-10px); }
+        100% { transform: rotate(10deg) translateY(0px); }
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    /* Login card styling */
+    .login-card {
+        border-radius: 1.5rem;
+        overflow: hidden;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid var(--gray-200);
+        transition: all 0.3s ease;
+    }
+    
+    .login-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.12);
+    }
+    
+    /* Avatar styling */
+    .avatar-circle {
+        width: 90px;
+        height: 90px;
+        background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
+        color: white;
+        box-shadow: 0 15px 30px rgba(99, 102, 241, 0.25);
+        animation: pulse 3s infinite;
+        position: relative;
+    }
+    
+    .avatar-circle::after {
+        content: '';
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: 2px dashed rgba(255, 255, 255, 0.5);
+        animation: spin 10s linear infinite;
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.08); }
+        100% { transform: scale(1); }
+    }
+    
+    /* Form styling */
+    .input-group-hover {
+        position: relative;
+        transition: all 0.3s ease;
+    }
+    
+    .input-group-hover:hover .form-control {
+        border-color: var(--primary-color);
+        box-shadow: 0 5px 15px rgba(99, 102, 241, 0.1);
+    }
+    
+    .input-icon {
+        position: absolute;
+        right: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--primary-color);
+        opacity: 0.7;
+        z-index: 10;
+        transition: all 0.3s ease;
+    }
+    
+    .input-group-hover:hover .input-icon {
+        opacity: 1;
+        transform: translateY(-50%) scale(1.1);
+    }
+    
+    .form-floating label {
+        color: var(--gray-500);
+    }
+    
+    .form-control:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+    
+    /* Button styling */
+    .login-btn {
+        position: relative;
+        overflow: hidden;
+        padding: 0.8rem 1.5rem;
+        transition: all 0.3s ease;
+        background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+    
+    .login-btn .btn-icon {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.2);
+        transition: all 0.3s ease;
+    }
+    
+    .login-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 25px rgba(99, 102, 241, 0.4);
+    }
+    
+    .login-btn:hover .btn-icon {
+        transform: translateX(3px);
+        background-color: rgba(255, 255, 255, 0.3);
+    }
+</style>
+{% endblock %}

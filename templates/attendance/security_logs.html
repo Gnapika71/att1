@@ -1,0 +1,224 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Security Logs - Smart Attendance System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="h3 mb-0">
+            <i class="fas fa-shield-alt me-2"></i>Security Logs
+        </h1>
+        <p class="text-muted">Monitor system security events and potential threats</p>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-filter me-2"></i>Filters
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label for="event_type" class="form-label">Event Type</label>
+                        <select name="event_type" id="event_type" class="form-select">
+                            <option value="">All Events</option>
+                            {% for event_code, event_name in event_types %}
+                            <option value="{{ event_code }}" {% if request.GET.event_type == event_code %}selected{% endif %}>
+                                {{ event_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="date_from" class="form-label">From Date</label>
+                        <input type="date" name="date_from" id="date_from" class="form-control" 
+                               value="{{ request.GET.date_from }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="date_to" class="form-label">To Date</label>
+                        <input type="date" name="date_to" id="date_to" class="form-control" 
+                               value="{{ request.GET.date_to }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">&nbsp;</label>
+                        <div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search me-1"></i>Filter
+                            </button>
+                            <a href="{% url 'security_logs' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i>Clear
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Security Logs Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list me-2"></i>Security Events
+                </h5>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary btn-sm" onclick="exportSecurityLogs()">
+                        <i class="fas fa-download me-1"></i>Export CSV
+                    </button>
+                    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if logs %}
+                <div class="table-responsive">
+                    <table class="table table-hover" id="securityTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Event Type</th>
+                                <th>Teacher</th>
+                                <th>IP Address</th>
+                                <th>Details</th>
+                                <th>Risk Level</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in logs %}
+                            <tr>
+                                <td>
+                                    <small>{{ log.timestamp|date:"M d, Y H:i:s" }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge {% if log.event_type == 'SUSPICIOUS_ACTIVITY' %}bg-danger{% elif log.event_type == 'ATTENDANCE_SUCCESS' %}bg-success{% elif log.event_type == 'LOGIN_SUCCESS' %}bg-info{% else %}bg-warning{% endif %}">
+                                        {{ log.get_event_type_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if log.teacher %}
+                                        <small>{{ log.teacher.email }}</small>
+                                    {% else %}
+                                        <small class="text-muted">Unknown</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <code>{{ log.ip_address }}</code>
+                                </td>
+                                <td>
+                                    <small>
+                                        {% if log.additional_data %}
+                                            {% for key, value in log.additional_data.items %}
+                                                <strong>{{ key }}:</strong> {{ value }}<br>
+                                            {% endfor %}
+                                        {% else %}
+                                            No additional data
+                                        {% endif %}
+                                    </small>
+                                </td>
+                                <td>
+                                    {% if log.event_type == 'SUSPICIOUS_ACTIVITY' %}
+                                        <span class="badge bg-danger">High</span>
+                                    {% elif log.event_type == 'RATE_LIMIT_EXCEEDED' %}
+                                        <span class="badge bg-warning">Medium</span>
+                                    {% elif log.event_type == 'INVALID_SESSION' %}
+                                        <span class="badge bg-warning">Medium</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Low</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Summary Statistics -->
+                <div class="row mt-4">
+                    <div class="col-md-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center">
+                                <h4>{{ logs.count }}</h4>
+                                <p class="mb-0">Total Events</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-danger text-white">
+                            <div class="card-body text-center">
+                                <h4>{{ suspicious_count }}</h4>
+                                <p class="mb-0">Suspicious Activities</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h4>{{ login_success_count }}</h4>
+                                <p class="mb-0">Successful Logins</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body text-center">
+                                <h4>{{ failed_attempts_count }}</h4>
+                                <p class="mb-0">Failed Attempts</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-shield-alt fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No security events found</h5>
+                    <p class="text-muted">Security logs will appear here when events occur</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function exportSecurityLogs() {
+    const table = document.getElementById('securityTable');
+    const rows = table.getElementsByTagName('tr');
+    let csv = [];
+    
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const cols = row.querySelectorAll('td, th');
+        let rowData = [];
+        
+        for (let j = 0; j < cols.length; j++) {
+            let text = cols[j].innerText.replace(/,/g, ';');
+            rowData.push('"' + text + '"');
+        }
+        
+        csv.push(rowData.join(','));
+    }
+    
+    const csvContent = csv.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'security_logs.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+</script>
+{% endblock %} 

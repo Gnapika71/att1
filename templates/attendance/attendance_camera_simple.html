@@ -1,0 +1,529 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Face Recognition Attendance - Smart Attendance System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .camera-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stats-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        padding: 1.5rem;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        border: 1px solid rgba(255,255,255,0.2);
+        transition: all 0.3s ease;
+    }
+    
+    .camera-feed {
+        background: rgba(0, 0, 0, 0.8);
+        border-radius: 20px;
+        padding: 2rem;
+        text-align: center;
+        position: relative;
+        min-height: 400px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .camera-placeholder {
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        border-radius: 50%;
+        width: 120px;
+        height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1rem;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+    
+    .camera-placeholder i {
+        font-size: 3rem;
+        color: white;
+    }
+    
+    .status-message {
+        position: absolute;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 25px;
+        font-weight: bold;
+        z-index: 1000;
+        display: none;
+    }
+    
+    .control-buttons {
+        margin-top: 20px;
+        text-align: center;
+    }
+    
+    .btn-attendance {
+        padding: 1rem 2rem;
+        border-radius: 50px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        transition: all 0.3s ease;
+        border: none;
+        margin: 0 10px;
+    }
+    
+    .btn-start {
+        background: linear-gradient(45deg, #28a745, #20c997);
+        color: white;
+    }
+    
+    .btn-stop {
+        background: linear-gradient(45deg, #dc3545, #c82333);
+        color: white;
+    }
+    
+    .camera-video {
+        width: 100%;
+        max-width: 640px;
+        border-radius: 15px;
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h2 mb-1">
+                        <i class="fas fa-camera me-3"></i>Face Recognition Attendance
+                    </h1>
+                    <p class="text-muted mb-0">Position your face in front of the camera for attendance</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="stats-card">
+                <div class="text-center">
+                    <div class="stats-number">{{ total_students }}</div>
+                    <div class="stats-label">Total Students</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card">
+                <div class="text-center">
+                    <div class="stats-number text-success">{{ present_today }}</div>
+                    <div class="stats-label">Present Today</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card">
+                <div class="text-center">
+                    <div class="stats-number text-warning">{{ remaining }}</div>
+                    <div class="stats-label">Remaining</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Camera Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="camera-container">
+                <div class="camera-feed">
+                    <!-- Camera Placeholder -->
+                    <div id="cameraPlaceholder">
+                        <div class="camera-placeholder">
+                            <i class="fas fa-camera"></i>
+                        </div>
+                        <h4 class="text-white mb-2">Camera Not Started</h4>
+                        <p class="text-white-50">Click 'Start Attendance' to begin face recognition</p>
+                    </div>
+
+                    <!-- Camera Video -->
+                    <video id="cameraVideo" class="camera-video" autoplay muted></video>
+
+                    <!-- Status Messages -->
+                    <div id="statusMessage" class="status-message"></div>
+                </div>
+
+                <!-- Control Buttons -->
+                <div class="control-buttons">
+                    <button id="startBtn" class="btn btn-attendance btn-start" onclick="testButton()">
+                        <i class="fas fa-play me-2"></i>Start Attendance
+                    </button>
+                    <button id="stopBtn" class="btn btn-attendance btn-stop" onclick="stopAttendance()" style="display: none;">
+                        <i class="fas fa-stop me-2"></i>Stop Attendance
+                    </button>
+                    <button class="btn btn-outline-warning btn-sm" onclick="debugTest()">
+                        <i class="fas fa-bug me-2"></i>Debug Test
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Global variables
+let mediaStream = null;
+let isAttendanceActive = false;
+let isProcessingFace = false;  // Prevent multiple simultaneous processing
+
+// Test button function
+function testButton() {
+    console.log('Button clicked! Function is working.');
+    alert('Button is working! Check console for details.');
+    showStatus('Button clicked successfully!', 'success');
+}
+
+// Debug test function
+function debugTest() {
+    // Show debug info directly on page
+    let debugInfo = '=== DEBUG TEST ===\n';
+    debugInfo += 'Page loaded: ' + document.readyState + '\n';
+    debugInfo += 'jQuery available: ' + (typeof $ !== 'undefined') + '\n';
+    debugInfo += 'Bootstrap available: ' + (typeof bootstrap !== 'undefined') + '\n';
+    
+    // Test CSRF token
+    const csrfToken = getCookie('csrftoken');
+    debugInfo += 'CSRF Token: ' + (csrfToken ? 'Found' : 'Missing') + '\n';
+    
+    // Test DOM elements
+    debugInfo += 'Start button: ' + (document.getElementById('startBtn') ? 'Found' : 'Missing') + '\n';
+    debugInfo += 'Stop button: ' + (document.getElementById('stopBtn') ? 'Found' : 'Missing') + '\n';
+    debugInfo += 'Status message: ' + (document.getElementById('statusMessage') ? 'Found' : 'Missing') + '\n';
+    
+    // Show in alert and status
+    alert(debugInfo);
+    showStatus('Debug info shown in alert above!', 'info');
+}
+
+// Simple start attendance function
+async function startAttendance() {
+    console.log('Starting attendance...');
+    showStatus('Starting attendance system...', 'info');
+    
+    try {
+        // Get CSRF token
+        const csrfToken = getCookie('csrftoken');
+        if (!csrfToken) {
+            showStatus('Error: CSRF token missing', 'error');
+            return;
+        }
+        
+        // Make request to server
+        const response = await fetch('/start-attendance-session/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        if (response.ok) {
+            showStatus('Server OK! Starting camera...', 'success');
+            
+            // Request camera access
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                const video = document.getElementById('cameraVideo');
+                video.srcObject = mediaStream;
+                
+                // Show video, hide placeholder
+                document.getElementById('cameraPlaceholder').style.display = 'none';
+                document.getElementById('cameraVideo').style.display = 'block';
+                document.getElementById('startBtn').style.display = 'none';
+                document.getElementById('stopBtn').style.display = 'inline-block';
+                
+                showStatus('Camera started successfully!', 'success');
+                
+                // Start face detection after camera is ready
+                setTimeout(() => {
+                    startFaceDetection();
+                }, 1000);
+                
+            } catch (err) {
+                console.error('Camera error:', err);
+                showStatus('Camera error: ' + err.message, 'error');
+            }
+            
+        } else {
+            showStatus('Server error: ' + response.status, 'error');
+        }
+        
+    } catch (error) {
+        console.error('Error:', error);
+        showStatus('Error: ' + error.message, 'error');
+    }
+}
+
+// Stop attendance function
+function stopAttendance() {
+    console.log('Stopping attendance...');
+    
+    if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+    }
+    
+    // Stop face detection
+    if (window.faceDetectionInterval) {
+        clearInterval(window.faceDetectionInterval);
+        window.faceDetectionInterval = null;
+    }
+    
+    document.getElementById('cameraPlaceholder').style.display = 'block';
+    document.getElementById('cameraVideo').style.display = 'none';
+    document.getElementById('startBtn').style.display = 'inline-block';
+    document.getElementById('stopBtn').style.display = 'none';
+    
+    showStatus('Attendance stopped', 'info');
+}
+
+// Face detection function
+function startFaceDetection() {
+    console.log('Starting face detection...');
+    showStatus('Face detection started - Position your face in camera', 'info');
+    
+    // Check for faces every 2 seconds to prevent too frequent processing
+    window.faceDetectionInterval = setInterval(() => {
+        detectAndProcessFace();
+    }, 2000);
+}
+
+// Detect and process face
+async function detectAndProcessFace() {
+    // Prevent multiple simultaneous processing
+    if (isProcessingFace) {
+        console.log('Already processing face, skipping...');
+        return;
+    }
+    
+    try {
+        const video = document.getElementById('cameraVideo');
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Set canvas size to video size
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        
+        // Draw video frame to canvas
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // Get image data
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+        
+        // Simple face detection - just check if there's enough variation in the image
+        let totalBrightness = 0;
+        let pixelValues = [];
+        const totalPixels = data.length / 4;  // Each pixel has 4 values (RGBA)
+        
+        for (let i = 0; i < data.length; i += 4) {
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            
+            const brightness = (r + g + b) / 3;
+            totalBrightness += brightness;
+            pixelValues.push(brightness);
+        }
+        
+        const avgBrightness = totalBrightness / totalPixels;
+        
+        // Calculate contrast
+        const sortedValues = pixelValues.sort((a, b) => a - b);
+        const contrast = sortedValues[Math.floor(sortedValues.length * 0.9)] - sortedValues[Math.floor(sortedValues.length * 0.1)];
+        
+        console.log('Simple detection:');
+        console.log('- Average brightness:', avgBrightness.toFixed(2));
+        console.log('- Contrast:', contrast.toFixed(2));
+        
+        // Basic criteria for face detection
+        const hasGoodBrightness = avgBrightness >= 50 && avgBrightness <= 200;
+        const hasGoodContrast = contrast > 20;
+        
+        if (hasGoodBrightness && hasGoodContrast) {
+            showStatus('Potential face detected! Processing with AI...', 'success');
+            
+            // Set processing flag
+            isProcessingFace = true;
+            
+            // Convert canvas to base64
+            const imageDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            
+            // Send to server for AI-powered face recognition
+            await processFaceImage(imageDataUrl);
+            
+            // Clear processing flag after delay
+            setTimeout(() => {
+                isProcessingFace = false;
+            }, 3000);  // Wait 3 seconds before next detection
+            
+        } else {
+            let reason = [];
+            if (!hasGoodBrightness) reason.push('lighting');
+            if (!hasGoodContrast) reason.push('contrast');
+            
+            showStatus(`No face detected - Improve ${reason.join(', ')}`, 'info');
+        }
+        
+    } catch (error) {
+        console.error('Face detection error:', error);
+        showStatus('Face detection error: ' + error.message, 'error');
+    }
+}
+
+// Process face image on server
+async function processFaceImage(imageData) {
+    try {
+        const csrfToken = getCookie('csrftoken');
+        
+        const response = await fetch('/process-face/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                image: imageData
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showStatus(result.message, 'success');
+            playSuccessSound();
+            
+            // Update attendance count if available
+            if (result.attendance_percentage !== undefined) {
+                // You can update the UI here if needed
+                console.log('Attendance percentage:', result.attendance_percentage);
+            }
+        } else {
+            showStatus(result.message, 'error');
+            playErrorSound();
+        }
+        
+    } catch (error) {
+        console.error('Error processing face:', error);
+        showStatus('Error processing face: ' + error.message, 'error');
+    }
+}
+
+// Simple sound functions
+function playSuccessSound() {
+    // Create a simple beep sound
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.2);
+}
+
+function playErrorSound() {
+    // Create a simple error beep sound
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.frequency.setValueAtTime(400, audioContext.currentTime);
+    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.3);
+}
+
+// Show status message
+function showStatus(message, type) {
+    console.log('Status:', message, type);
+    
+    const statusElement = document.getElementById('statusMessage');
+    statusElement.textContent = message;
+    statusElement.style.display = 'block';
+    
+    // Set background color based on type
+    if (type === 'success') {
+        statusElement.style.background = 'rgba(40, 167, 69, 0.9)';
+    } else if (type === 'error') {
+        statusElement.style.background = 'rgba(220, 53, 69, 0.9)';
+    } else if (type === 'info') {
+        statusElement.style.background = 'rgba(0, 123, 255, 0.9)';
+    }
+    
+    // Auto-hide after 5 seconds
+    setTimeout(() => {
+        statusElement.style.display = 'none';
+    }, 5000);
+}
+
+// Get CSRF token from cookies
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Page loaded successfully!');
+    console.log('Simple attendance system initialized');
+    
+    // Update the start button to use the real function after testing
+    setTimeout(() => {
+        document.getElementById('startBtn').onclick = startAttendance;
+        console.log('Start button connected to startAttendance function');
+    }, 1000);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends 'attendance/base.html' %}
+{% block title %}Recover Email{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card-header {
+        background: linear-gradient(45deg, #4776E6, #8E54E9);
+        color: white;
+        font-weight: bold;
+    }
+    
+    .phone-input-icon {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6c757d;
+    }
+    
+    .input-group-phone {
+        position: relative;
+    }
+    
+    .alert-info {
+        border-left: 4px solid #17a2b8;
+        background-color: rgba(23, 162, 184, 0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+	<div class="col-md-6">
+		<div class="card shadow">
+			<div class="card-header text-center">
+				<h4><i class="fas fa-user-shield me-2"></i>Recover Your Email</h4>
+			</div>
+			<div class="card-body">
+				<div class="alert alert-info mb-4">
+					<i class="fas fa-info-circle me-2"></i>
+					Enter the phone number you used during registration to recover your email address.
+				</div>
+				
+				<form method="post">
+					{% csrf_token %}
+					<div class="mb-4 input-group-phone">
+						<label class="form-label"><i class="fas fa-phone me-2"></i>Registered Phone Number</label>
+						<input type="tel" name="phone" class="form-control" placeholder="Enter your phone number" required>
+						<div class="phone-input-icon">
+							<i class="fas fa-mobile-alt"></i>
+						</div>
+					</div>
+					<div class="d-grid">
+						<button class="btn btn-primary" type="submit">
+							<i class="fas fa-search me-2"></i>Recover Email
+						</button>
+					</div>
+					<div class="text-center mt-3">
+						<a href="{% url 'teacher_login' %}" class="text-decoration-none">
+							<i class="fas fa-arrow-left me-1"></i> Back to Login
+						</a>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock %}

@@ -1,0 +1,1099 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Dashboard - Smart Attendance System{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row dashboard-header">
+        <div class="col-md-6">
+            <div class="header-title-wrapper">
+                <div class="header-icon">
+                    <i class="fas fa-chart-pie"></i>
+                </div>
+                <div>
+                    <h2 class="mb-1">Welcome, {{ user.email }}</h2>
+                    <div class="date-badge">
+                        <i class="far fa-calendar-alt"></i>
+                        <span>{% now "F j, Y" %}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-5">
+    <div class="col-md-4 mb-4">
+        <div class="card stat-card stat-students">
+            <div class="stat-card-inner">
+                <div class="stat-icon">
+                    <i class="fas fa-user-graduate"></i>
+                </div>
+                <div class="stat-content">
+                    <h3 class="stat-number">{{ students.count }}</h3>
+                    <p class="stat-label">Total Students</p>
+                </div>
+            </div>
+            <div class="stat-footer">
+                <a href="{% url 'add_student' %}" class="stat-link">
+                    <span>Manage Students</span>
+                    <span class="link-icon"><i class="fas fa-chevron-right"></i></span>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card stat-card stat-present">
+            <div class="stat-card-inner">
+                <div class="stat-icon">
+                    <i class="fas fa-clipboard-check"></i>
+                </div>
+                <div class="stat-content">
+                    <h3 class="stat-number">{{ attendance_count }}</h3>
+                    <p class="stat-label">Present Today</p>
+                </div>
+            </div>
+            <div class="stat-footer">
+                <a href="{% url 'attendance_logs' %}" class="stat-link">
+                    <span>View Records</span>
+                    <span class="link-icon"><i class="fas fa-chevron-right"></i></span>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card stat-card stat-remaining">
+            <div class="stat-card-inner">
+                <div class="stat-icon">
+                    <i class="fas fa-user-clock"></i>
+                </div>
+                <div class="stat-content">
+                    <h3 class="stat-number">{{ students.count|add:"-1"|add:attendance_count }}</h3>
+                    <p class="stat-label">Remaining Students</p>
+                </div>
+            </div>
+            <div class="stat-footer">
+                <a href="{% url 'attendance_camera' %}" class="stat-link">
+                    <span>Start Attendance</span>
+                    <span class="link-icon"><i class="fas fa-chevron-right"></i></span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Dashboard Header Styling */
+    .dashboard-header {
+        padding: 2rem 0;
+        border-bottom: 1px solid var(--gray-200);
+        margin-bottom: 2rem;
+    }
+    
+    .header-title-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+    }
+    
+    .header-icon {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5rem;
+        box-shadow: 0 10px 25px rgba(99, 102, 241, 0.3);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .header-icon::after {
+        content: '';
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(to right bottom, rgba(255, 255, 255, 0.2), transparent);
+        top: 0;
+        left: 0;
+    }
+    
+    .date-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.75rem 1.5rem;
+        background: linear-gradient(to right, rgba(99, 102, 241, 0.1), rgba(6, 182, 212, 0.1));
+        border-radius: 2rem;
+        color: var(--gray-700);
+        font-weight: 500;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        border: 1px solid var(--gray-200);
+    }
+    
+    .date-badge i {
+        color: var(--primary-color);
+        margin-right: 0.5rem;
+    }
+    
+    /* Statistics Cards Styling */
+    .stat-card {
+        border-radius: 1.2rem;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+        transition: all 0.3s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--gray-200);
+        background: white;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+        border-color: var(--gray-300);
+    }
+    
+    .stat-card-inner {
+        padding: 1.75rem;
+        display: flex;
+        align-items: center;
+        flex-grow: 1;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stat-card-inner::after {
+        content: '';
+        position: absolute;
+        width: 150px;
+        height: 150px;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
+        top: -75px;
+        right: -75px;
+        border-radius: 50%;
+    }
+    
+    .stat-icon {
+        width: 70px;
+        height: 70px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.75rem;
+        margin-right: 1.5rem;
+        color: white;
+        position: relative;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        transform: rotate(-5deg);
+    }
+    
+    .stat-icon::after {
+        content: '';
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(to right bottom, rgba(255, 255, 255, 0.3), transparent);
+        border-radius: 18px;
+        top: 0;
+        left: 0;
+    }
+    
+    .stat-students .stat-icon {
+        background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+        color: white;
+    }
+    
+    .stat-present .stat-icon {
+        background: linear-gradient(45deg, var(--success-color), #34d399);
+        color: white;
+    }
+    
+    .stat-remaining .stat-icon {
+        background: linear-gradient(45deg, var(--warning-color), #fbbf24);
+        color: white;
+    }
+    
+    .stat-content {
+        flex-grow: 1;
+    }
+    
+    .stat-number {
+        font-size: 2.25rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+        color: var(--gray-800);
+        line-height: 1.2;
+    }
+    
+    .stat-label {
+        color: var(--gray-500);
+        margin-bottom: 0;
+        font-size: 0.95rem;
+        font-weight: 500;
+    }
+    
+    .stat-footer {
+        padding: 1rem 1.5rem;
+        border-top: 1px solid var(--gray-200);
+        background: linear-gradient(to right, rgba(99, 102, 241, 0.03), rgba(6, 182, 212, 0.03));
+        display: flex;
+        justify-content: flex-end;
+    }
+    
+    .stat-link {
+        color: var(--primary-color);
+        text-decoration: none;
+        font-weight: 500;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .stat-link .link-icon {
+        width: 24px;
+        height: 24px;
+        background-color: rgba(99, 102, 241, 0.1);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        transition: all 0.3s ease;
+    }
+    
+    .stat-link:hover {
+        color: var(--secondary-color);
+    }
+    
+    .stat-link:hover .link-icon {
+        background-color: var(--primary-color);
+        color: white;
+        transform: translateX(3px);
+    }
+    /* Section Header Styling */
+    .section-header {
+        margin-bottom: 2rem;
+    }
+    
+    .section-icon {
+        width: 48px;
+        height: 48px;
+        background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.25rem;
+        box-shadow: 0 8px 20px rgba(99, 102, 241, 0.25);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .section-icon::after {
+        content: '';
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(to right bottom, rgba(255, 255, 255, 0.2), transparent);
+        top: 0;
+        left: 0;
+    }
+    
+    .section-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--gray-800);
+    }
+    
+    .section-subtitle {
+        color: var(--gray-500);
+        font-size: 1rem;
+        margin-bottom: 0;
+    }
+    
+    /* Action Cards Styling */
+    .action-cards {
+        margin-bottom: 2rem;
+    }
+    
+    .action-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 2rem 1.5rem;
+        background: white;
+        border-radius: 1rem;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.05);
+        transition: all 0.3s ease;
+        text-decoration: none;
+        border: 1px solid var(--gray-200);
+        height: 100%;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .action-card::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(to right, var(--primary-color), var(--accent-color));
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.3s ease;
+    }
+    
+    .action-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+        border-color: var(--gray-300);
+    }
+    
+    .action-card:hover::after {
+        transform: scaleX(1);
+    }
+    
+    .action-icon {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.5rem;
+        font-size: 1.75rem;
+        position: relative;
+        transition: all 0.3s ease;
+    }
+    
+    .action-card:hover .action-icon {
+        transform: scale(1.1);
+    }
+</style>
+
+<!-- Quick Actions -->
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="section-header mb-4">
+            <div class="d-flex align-items-center mb-2">
+                <div class="section-icon me-3">
+                    <i class="fas fa-bolt"></i>
+                </div>
+                <h2 class="section-title mb-0">Quick Actions</h2>
+            </div>
+            <p class="section-subtitle">Frequently used features at your fingertips</p>
+        </div>
+        
+        <div class="action-cards">
+            <div class="row g-4">
+                <div class="col-md-3 col-sm-6">
+                    <a href="{% url 'add_student' %}" class="action-card add-student">
+                        <div class="action-icon">
+                            <i class="fas fa-user-graduate"></i>
+                        </div>
+                        <div class="action-content">
+                            <h3 class="action-title">Add Student</h3>
+                            <p class="action-desc">Register new students</p>
+                        </div>
+                    </a>
+                </div>
+                
+                <div class="col-md-3 col-sm-6">
+                    <a href="{% url 'attendance_camera' %}" class="action-card start-attendance">
+                        <div class="action-icon">
+                            <i class="fas fa-camera-retro"></i>
+                        </div>
+                        <div class="action-content">
+                            <h3 class="action-title">Start Attendance</h3>
+                            <p class="action-desc">Begin facial recognition</p>
+                        </div>
+                    </a>
+                </div>
+                
+                <div class="col-md-3 col-sm-6">
+                    <a href="{% url 'attendance_logs' %}" class="action-card view-logs">
+                        <div class="action-icon">
+                            <i class="fas fa-clipboard-list"></i>
+                        </div>
+                        <div class="action-content">
+                            <h3 class="action-title">View Logs</h3>
+                            <p class="action-desc">Check attendance records</p>
+                        </div>
+                    </a>
+                </div>
+                
+                <div class="col-md-3 col-sm-6">
+                    <a href="{% url 'teacher_logout' %}" class="action-card logout">
+                        <div class="action-icon">
+                            <i class="fas fa-power-off"></i>
+                        </div>
+                        <div class="action-content">
+                            <h3 class="action-title">Logout</h3>
+                            <p class="action-desc">End your session</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .section-header {
+        position: relative;
+    }
+    
+    .section-title {
+        font-size: 1.75rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: var(--dark-color);
+    }
+    
+    .section-subtitle {
+        color: var(--text-muted);
+        font-size: 1rem;
+    }
+    
+    .action-cards .row {
+        margin-left: -1rem;
+        margin-right: -1rem;
+    }
+    
+    .action-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 2rem 1.5rem;
+        border-radius: 1rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        transition: all 0.3s ease;
+        text-decoration: none;
+        height: 100%;
+        background-color: white;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    
+    .action-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+    }
+    
+    .action-icon {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        margin-bottom: 1.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .action-card:hover .action-icon {
+        transform: scale(1.1);
+    }
+    
+    .add-student .action-icon {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        color: white;
+        box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2);
+    }
+    
+    .start-attendance .action-icon {
+        background: linear-gradient(135deg, var(--success-color), #34d399);
+        color: white;
+        box-shadow: 0 10px 20px rgba(52, 211, 153, 0.2);
+    }
+    
+    .view-logs .action-icon {
+        background: linear-gradient(135deg, var(--info-color), #60a5fa);
+        color: white;
+        box-shadow: 0 10px 20px rgba(96, 165, 250, 0.2);
+    }
+    
+    .logout .action-icon {
+        background: linear-gradient(135deg, var(--accent-color), #8b5cf6);
+        color: white;
+        box-shadow: 0 10px 20px rgba(139, 92, 246, 0.2);
+    }
+    
+    .action-content {
+        text-align: center;
+        width: 100%;
+    }
+    
+    .action-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: var(--gray-800);
+        transition: all 0.3s ease;
+    }
+    
+    .action-desc {
+        color: var(--gray-500);
+        font-size: 0.9rem;
+        margin-bottom: 0;
+        transition: all 0.3s ease;
+    }
+    
+    .action-card:hover .action-title {
+        color: var(--primary-color);
+    }
+    /* Student List Styling */
+    .student-list-card {
+        background: white;
+        border-radius: 1rem;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+        border: 1px solid var(--gray-200);
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+    
+    .student-list-header {
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--gray-200);
+        background: linear-gradient(to right, rgba(99, 102, 241, 0.02), rgba(6, 182, 212, 0.02));
+    }
+    
+    .search-filter {
+        width: 100%;
+        max-width: 400px;
+    }
+    
+    .search-filter .input-group {
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        border-radius: 0.5rem;
+        overflow: hidden;
+    }
+    
+    .search-filter .input-group-text {
+        color: var(--primary-color);
+    }
+    
+    .student-list-body {
+        padding: 1.5rem;
+    }
+    
+    .student-table {
+        margin-bottom: 0;
+    }
+    
+    .student-table thead th {
+    background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+    font-weight: 600;
+    color: #495057;
+    border-bottom: 2px solid #dee2e6;
+    padding: 12px 15px;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+}
+
+.student-table tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--gray-200);
+}
+
+.student-table tbody tr {
+    transition: all 0.2s ease;
+    border-bottom: 1px solid #f1f1f1;
+}
+
+.student-table tbody tr:hover {
+    background-color: #f8f9fa;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+}
+    
+    .student-photo {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid var(--gray-200);
+    }
+    
+    .student-name {
+        font-weight: 600;
+        color: var(--gray-800);
+    }
+    
+    .student-class {
+        color: var(--gray-600);
+        font-size: 0.9rem;
+    }
+    
+    .status-badge {
+    padding: 0.5em 0.85em;
+    border-radius: 50px;
+    font-size: 0.85em;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    transition: all 0.2s ease;
+}
+
+.status-badge i {
+    margin-right: 5px;
+    font-size: 0.9em;
+}
+
+.status-present {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+}
+
+.status-absent {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: white;
+}
+
+.status-badge:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+    
+    .student-actions-cell {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.action-btn {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    transition: all 0.3s ease;
+    border: none;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.action-btn-view {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+}
+
+.action-btn-edit {
+    background: linear-gradient(135deg, var(--success-color), #34d399);
+    color: white;
+}
+
+.action-btn-delete {
+    background: linear-gradient(135deg, var(--danger-color), #f87171);
+    color: white;
+}
+
+.action-btn:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.action-btn:active {
+    transform: translateY(0) scale(0.95);
+}
+
+.action-btn-view:hover {
+    background-color: var(--primary-color);
+    color: white;
+}
+
+.action-btn-edit:hover {
+    background-color: var(--success-color);
+    color: white;
+}
+
+.action-btn-delete:hover {
+    background-color: var(--danger-color);
+    color: white;
+}
+</style>
+
+<!-- Students List -->
+<div class="row">
+    <div class="col-12">
+        <div class="section-header mb-4">
+            <div class="d-flex align-items-center mb-2">
+                <div class="section-icon me-3">
+                    <i class="fas fa-user-friends"></i>
+                </div>
+                <h2 class="section-title mb-0">Registered Students</h2>
+            </div>
+            <p class="section-subtitle">Manage your student database</p>
+        </div>
+        
+        <div class="student-list-card">
+            <div class="student-list-header">
+                <div class="search-filter">
+                    <div class="input-group input-group-hover">
+                        <span class="input-group-text bg-transparent border-end-0">
+                            <i class="fas fa-search"></i>
+                        </span>
+                        <input type="text" id="studentSearch" class="form-control border-start-0" placeholder="Search students by name, class or status...">
+                    </div>
+                </div>
+                <div class="student-actions">
+                    <a href="{% url 'add_student' %}" class="btn btn-primary">
+                        <i class="fas fa-user-plus me-2"></i>Add New Student
+                    </a>
+                </div>
+            </div>
+            
+            <div class="student-list-body">
+                {% if students %}
+                <div class="table-responsive">
+                    <table class="table student-table">
+                        <thead>
+                            <tr>
+                                <th><i class="fas fa-image me-2"></i>Photo</th>
+                                <th><i class="fas fa-user me-2"></i>Name</th>
+                                <th><i class="fas fa-graduation-cap me-2"></i>Class</th>
+                                <th><i class="fas fa-check-circle me-2"></i>Status</th>
+                                <th><i class="fas fa-cog me-2"></i>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                            <tr>
+                                <td>
+                                    <div class="student-avatar">
+                                        {% if student.image %}
+                                            <img src="{{ student.image.url }}" alt="{{ student.name }}" class="student-img">
+                                        {% else %}
+                                            <div class="student-no-img">
+                                                <i class="fas fa-user"></i>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="student-name">{{ student.name }}</td>
+                                <td><span class="badge badge-class">{{ student.student_class }}</span></td>
+                                <td>
+                                    {% if student.is_present_today %}
+                                        <span class="status-badge status-present"><i class="fas fa-check-circle"></i>Present</span>
+                                    {% else %}
+                                        <span class="status-badge status-absent"><i class="fas fa-times-circle"></i>Absent</span>
+                                    {% endif %}
+                                </td>
+                                <td class="student-actions-cell">
+                                    <div class="student-actions-btns">
+                                        <a href="{% url 'edit_student' student.id %}" class="action-btn action-btn-edit" title="Edit Student">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        {% if user.is_superuser %}
+                                        <a href="{% url 'delete_student' student.id %}" class="action-btn action-btn-delete" title="Delete Student"
+                                           onclick="return confirm('Are you sure you want to delete {{ student.name }}? This action cannot be undone.')">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon">
+                        <i class="fas fa-user-graduate"></i>
+                    </div>
+                    <h3 class="empty-state-title">No students registered yet</h3>
+                    <p class="empty-state-description">Add your first student to get started with attendance tracking</p>
+                    <a href="{% url 'add_student' %}" class="btn btn-primary btn-lg empty-state-btn">
+                        <i class="fas fa-user-plus me-2"></i>Add First Student
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Empty State Styling */
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1rem;
+        text-align: center;
+    }
+    
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.5rem;
+        color: white;
+        font-size: 2rem;
+        box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2);
+    }
+    
+    .empty-state-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+        color: var(--gray-800);
+    }
+    
+    .empty-state-description {
+        font-size: 1rem;
+        color: var(--gray-600);
+        margin-bottom: 2rem;
+        max-width: 400px;
+    }
+    
+    .empty-state-btn {
+        padding: 0.75rem 1.5rem;
+        font-weight: 500;
+        border-radius: 50px;
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        border: none;
+        box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
+        transition: all 0.3s ease;
+    }
+    
+    .empty-state-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(99, 102, 241, 0.4);
+    }
+    
+    /* Student List Styling */
+    .student-list-card {
+        background-color: white;
+        border-radius: 1rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+    }
+    
+    .student-list-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5rem;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    
+    .search-filter {
+        flex: 1;
+        max-width: 400px;
+    }
+    
+    .student-list-body {
+        padding: 1.5rem;
+    }
+    
+    .student-table {
+        margin-bottom: 0;
+    }
+    
+    .student-table thead th {
+        background-color: rgba(0, 0, 0, 0.02);
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        letter-spacing: 0.5px;
+        padding: 1rem;
+        border-bottom: 2px solid rgba(0, 0, 0, 0.05);
+    }
+    
+    .student-table tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    
+    .student-avatar {
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        overflow: hidden;
+    }
+    
+    .student-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .student-no-img {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(45deg, #e0e0e0, #f5f5f5);
+        color: #999;
+    }
+    
+    .student-name {
+        font-weight: 500;
+    }
+    
+    .badge {
+        padding: 0.5rem 0.75rem;
+        border-radius: 50rem;
+        font-weight: 500;
+        font-size: 0.75rem;
+    }
+    
+    .badge-class {
+        background-color: rgba(67, 97, 238, 0.1);
+        color: var(--primary-color);
+    }
+    
+    .badge-present {
+        background-color: rgba(32, 191, 85, 0.1);
+        color: #20bf55;
+    }
+    
+    .badge-absent {
+        background-color: rgba(247, 183, 51, 0.1);
+        color: #f7b733;
+    }
+    
+    .student-actions-btns {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .btn-action {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        text-decoration: none;
+    }
+    
+    .btn-edit {
+        background-color: rgba(67, 97, 238, 0.1);
+        color: var(--primary-color);
+    }
+    
+    .btn-delete {
+        background-color: rgba(245, 87, 108, 0.1);
+        color: #f5576c;
+    }
+    
+    .btn-action:hover {
+        transform: scale(1.1);
+    }
+    
+    .btn-edit:hover {
+        background-color: var(--primary-color);
+        color: white;
+    }
+    
+    .btn-delete:hover {
+        background-color: #f5576c;
+        color: white;
+    }
+    
+    /* Empty State Styling */
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+    }
+    
+    .empty-state-icon {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+        color: white;
+        font-size: 2.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 2rem;
+        position: relative;
+    }
+    
+    .empty-state-icon:after {
+        content: '';
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        border: 2px dashed rgba(67, 97, 238, 0.3);
+        animation: spin 30s linear infinite;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .empty-state-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        color: var(--dark-color);
+    }
+    
+    .empty-state-description {
+        color: var(--text-muted);
+        margin-bottom: 2rem;
+        max-width: 400px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+</style>
+
+<script>
+    // Simple search functionality for student table
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.getElementById('studentSearch');
+        if (searchInput) {
+            searchInput.addEventListener('keyup', function() {
+                const searchTerm = this.value.toLowerCase();
+                const studentRows = document.querySelectorAll('.student-table tbody tr');
+                
+                studentRows.forEach(row => {
+                    const studentName = row.querySelector('.student-name').textContent.toLowerCase();
+                    if (studentName.includes(searchTerm)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}
